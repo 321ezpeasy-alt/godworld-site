@@ -115,21 +115,180 @@
   </div>
 
 <script>
-  // Scripted-tier greeting: the exact line, spoken on first tap
-  // (browser autoplay rules require a gesture before speech).
-  (function () {
-    var spoken = false;
-    function greet() {
-      if (spoken) return; spoken = true;
-      try {
-        var u = new SpeechSynthesisUtterance("Hi, I'm the Truth AI, the digital twin of Henry the Truth Kennemore. How can I help you today?");
-        u.rate = 1.0;
-        window.speechSynthesis.speak(u);
-      } catch (e) { /* greeting stays readable on the page */ }
+// ---------------------------------------------------------------------------
+// Balanced Rock Art — brain ON (Henry's direct order, 2026-12-01:
+// flip the brains on for his own sites, gift activation).
+//
+// This driver gives the page the same working
+// brain every turned-on store carries (the Anodyne pattern, per
+// ARCHITECTURE.md): one tap anywhere enters the store, the avatar greets
+// the visitor out loud with the locked greeting and a short spiel of
+// verified public facts, then listens — visitor speech is relayed to the
+// shared live brain through the Cloudflare door
+// (POST godworld.org/api/chat, the only door; no keys ever appear in a
+// page) and the verified answers are spoken sentence by sentence through
+// the page's own voice (window.SIAvatar). Talking over it (speech or
+// another tap) stops it instantly (barge-in). The scripted spiel below
+// is the floor: if the brain is unreachable, the avatar says so plainly
+// and the greeting + spiel still stand.
+// ---------------------------------------------------------------------------
+(function () {
+  'use strict';
+
+  var CHAT_URL = 'https://godworld.org/api/chat';
+  var GREETING = "Hi, I'm the Truth AI, the digital twin of Henry the Truth Kennemore. How can I help you today?";
+  var BRAIN_DOWN_LINE = "Sorry — my connection isn't reachable just this second. Give me a moment and ask me again.";
+  var SPIEL = [
+    "Balanced Rock Art is the work of Henry the Truth Kennemore — a rock balancing artist on the Mississippi riverfront in Cape Girardeau, Missouri.",
+    "Henry stacks river stones into balanced sculptures that stand entirely on their own — no glue, no hidden supports, just balance, patience, and a feel for the stone.",
+    "His book, BALANCE, collects the art — and Henry is painted into the Cape Girardeau flood wall mural itself, balancing rocks inside the letter R of Missouri.",
+    "Ask me anything about the art, the book, or how a stack like this even stands up."
+  ];
+
+  var entered = false;
+  var streaming = false;
+  var streamController = null;
+  var recognition = null;
+  var sessionId = 'balanced-rock-art-' + Array.from(crypto.getRandomValues(new Uint8Array(12)))
+    .map(function (b) { return 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]; }).join('');
+
+  // --- Speaking: the page voice (window.SIAvatar) when present, else -----
+  // --- plain speechSynthesis, exactly as in the other ON builds. ---------
+  var fallbackQueue = [];
+  var fallbackDraining = false;
+  function fallbackSpeak(text) {
+    return new Promise(function (resolve) {
+      if (!window.speechSynthesis) { resolve(); return; }
+      var utterance = new SpeechSynthesisUtterance(text);
+      utterance.onend = resolve;
+      utterance.onerror = resolve;
+      window.speechSynthesis.speak(utterance);
+    });
+  }
+  async function drainFallbackQueue() {
+    if (fallbackDraining) return;
+    fallbackDraining = true;
+    while (fallbackQueue.length > 0) {
+      await fallbackSpeak(fallbackQueue.shift());
     }
-    document.addEventListener("pointerdown", greet, { once: true });
-    document.addEventListener("keydown", greet, { once: true });
-  })();
+    fallbackDraining = false;
+  }
+  function say(text) {
+    if (window.SIAvatar && typeof window.SIAvatar.speak === 'function') {
+      window.SIAvatar.speak(text);
+    } else {
+      fallbackQueue.push(text);
+      drainFallbackQueue();
+    }
+  }
+  function stopSpeaking() {
+    if (window.SIAvatar && typeof window.SIAvatar.cancel === 'function') {
+      window.SIAvatar.cancel();
+    }
+    fallbackQueue.length = 0;
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+  function isSpeaking() {
+    if (window.SIAvatar && typeof window.SIAvatar.isSpeaking === 'function') {
+      return window.SIAvatar.isSpeaking();
+    }
+    return fallbackDraining;
+  }
+
+  // --- Conversation with the live brain (Worker /api/chat, streamed) -----
+  async function sendChat(message) {
+    stopSpeaking();
+    streaming = true;
+    streamController = new AbortController();
+    var answered = '';
+    try {
+      var res = await fetch(CHAT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message, sessionId: sessionId, page: '/portfolio/balanced-rock-art/' }),
+        signal: streamController.signal
+      });
+      if (!res.ok || !res.body) throw new Error('chat request failed: ' + res.status);
+      var headerSession = res.headers.get('X-Session-Id');
+      if (headerSession) sessionId = headerSession;
+
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = '';
+      for (;;) {
+        var chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        var lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i];
+          if (!line.trim()) continue;
+          var event;
+          try { event = JSON.parse(line); } catch (e) { continue; }
+          if (event.type === 'meta' && event.sessionId) sessionId = event.sessionId;
+          if (event.type === 'sentence' && event.text) {
+            answered += (answered ? ' ' : '') + event.text;
+            say(event.text);
+          }
+        }
+      }
+      if (!answered) say(BRAIN_DOWN_LINE);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // barged in — silence is correct
+      say(BRAIN_DOWN_LINE);
+    } finally {
+      streaming = false;
+      streamController = null;
+    }
+  }
+
+  // --- Listening (continuous, hands-free after entry, as in ON builds) ---
+  function startListening() {
+    var RecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!RecognitionCtor) return; // voice input unsupported — the tap-to-hear spiel still works
+    recognition = new RecognitionCtor();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = function (event) {
+      var result = event.results[event.results.length - 1];
+      if (!result || !result.isFinal) return;
+      var transcript = result[0].transcript.trim();
+      if (!transcript) return;
+      if (isSpeaking() || streaming) {
+        if (streamController) streamController.abort();
+        stopSpeaking();
+      }
+      sendChat(transcript);
+    };
+    recognition.onend = function () {
+      if (entered) { try { recognition.start(); } catch (e) { /* already running */ } }
+    };
+    recognition.onerror = function () { /* onend restart handles recovery */ };
+    try { recognition.start(); } catch (e) { /* already running */ }
+  }
+
+  // --- Entry: one tap anywhere --------------------------------------------
+  async function enter() {
+    entered = true;
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try { await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { /* visitor declined */ }
+    }
+    say(GREETING);
+    for (var i = 0; i < SPIEL.length; i++) say(SPIEL[i]);
+    startListening();
+  }
+
+  document.body.addEventListener('click', function () {
+    if (!entered) { enter(); return; }
+    if (isSpeaking() || streaming) {  // barge-in
+      if (streamController) streamController.abort();
+      stopSpeaking();
+    }
+  });
+})();
 </script>
 </body>
 </html>
