@@ -23,4 +23,4 @@ jobs:
         with:
           node-version: 22
       - name: Run isolated mock and boundary tests
-        run: node --test project-containers/shared/tests/*.test.mjs
+        run: node --test project-containers/*/tests/*.test.mjs project-containers/shared/tests/*.test.mjs
