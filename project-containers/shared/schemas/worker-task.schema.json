@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://godworld.org/project-containers/schemas/worker-task.schema.json",
+  "title": "Project Worker Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "project_id", "owner", "status", "contract_version", "depends_on", "stasis_refs", "verification", "next_action"],
+  "properties": {
+    "task_id": {"type": "string", "minLength": 1},
+    "project_id": {"type": "string", "enum": ["SIOS", "Archangel-8", "EZ-PEASy", "Intelligent-DJ-Station", "Project-OWL"]},
+    "owner": {"type": "string", "minLength": 1},
+    "status": {"enum": ["READY", "ACTIVE", "STASIS", "BLOCKED", "VERIFY", "COMPLETE", "DEFERRED"]},
+    "contract_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "inputs": {"type": "array", "items": {"type": "string"}},
+    "outputs": {"type": "array", "items": {"type": "string"}},
+    "depends_on": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "stasis_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "verification": {"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"enum": ["NOT_RUN", "PASS", "FAIL", "MOCK_ONLY"]}, "evidence": {"type": "array", "items": {"type": "string"}}}},
+    "next_action": {"type": "string", "minLength": 1}
+  }
+}
