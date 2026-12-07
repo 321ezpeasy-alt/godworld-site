@@ -9,6 +9,7 @@ This directory establishes isolated project workspaces inside the existing `godw
 - `EZ-PEASy/`
 - `Intelligent-DJ-Station/`
 - `Project-OWL/`
+- `godworld.org-business-agent/` — the godworld.org Prompt-to-Revenue business-agent integration boundary; SIOS remains the deterministic execution engine.
 
 Each container owns its manifest, contract boundary, and mock adapter. Project-private source, data, secrets, credentials, databases, and deployment state must remain in project-scoped systems. Shared hosting is not shared authority.
 
