@@ -1,0 +1,17 @@
+{
+  "contract_version": "1.0.0",
+  "project_id": "Archangel-8",
+  "correlation_id": "mock-archangel-8-example",
+  "mode": "mock",
+  "simulated": true,
+  "side_effects": false,
+  "status": "unavailable",
+  "data": {
+    "message": "Deterministic fixture only. No live project capability is connected.",
+    "supported_operations": []
+  },
+  "error": {
+    "code": "MOCK_ONLY_NO_LIVE_ADAPTER",
+    "message": "This fixture intentionally provides no production behavior."
+  }
+}

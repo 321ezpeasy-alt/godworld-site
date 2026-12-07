@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "EZ-PEASy",
+  "display_name": "EZ PEASy",
+  "isolation": {
+    "filesystem_root": "project-containers/EZ-PEASy",
+    "secrets_scope": "ez-peasy/*",
+    "storage_namespace": "ez-peasy",
+    "cross_project_access": "deny-by-default"
+  },
+  "source_of_truth": "Project-owned source and verification data remain separately controlled; no biometric or identity data in fixtures.",
+  "adapter_contract": "../shared/schemas/adapter-envelope.schema.json",
+  "mock_adapter": "mocks/adapter.fixture.json",
+  "production_adapter_enabled": false
+}

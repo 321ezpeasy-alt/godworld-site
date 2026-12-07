@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "Project-OWL",
+  "display_name": "Project OWL",
+  "isolation": {
+    "filesystem_root": "project-containers/Project-OWL",
+    "secrets_scope": "project-owl/*",
+    "storage_namespace": "project-owl",
+    "cross_project_access": "deny-by-default"
+  },
+  "source_of_truth": "Project-owned prediction records, provisional observations, and verified outcomes remain separately controlled.",
+  "adapter_contract": "../shared/schemas/adapter-envelope.schema.json",
+  "mock_adapter": "mocks/adapter.fixture.json",
+  "production_adapter_enabled": false
+}
