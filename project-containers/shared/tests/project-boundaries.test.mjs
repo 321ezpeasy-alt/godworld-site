@@ -21,7 +21,7 @@ test("every project has an isolated manifest and simulation-only fixture", async
 test("shared schemas and stasis register are valid JSON", async () => {
   const base = new URL("../", import.meta.url);
   for (const path of [
-    "STASIS-REGISTER.json",
+    "../STASIS-REGISTER.json",
     "shared/schemas/worker-task.schema.json",
     "shared/schemas/adapter-envelope.schema.json",
     "shared/schemas/stasis-item.schema.json"
