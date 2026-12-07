@@ -17,7 +17,7 @@ This is the godworld.org business-agent integration boundary. It is not a new pr
 2. Normalize it into the versioned command schema in schemas/prompt-to-revenue-command.schema.json.
 3. Validate the command, business authorization, offer reference, and operation scope.
 4. Resolve the offer reference server-side and create checkout with a stable idempotency key.
-5. Accept payment as verified only after signature-verified webhook processing.
+5. Accept payment as verified only after signature-verified webhook processing, then validate the internal event envelope in schemas/verified-payment-event.schema.json. Enforce a durable unique constraint on the Stripe source event ID before ledger credit.
 6. Record the event in a durable, idempotent revenue ledger.
 7. Apply the business's configured allocation profile to eligible, verified amounts only.
 8. Reconcile payment, balance, payout, and allocation states separately.
@@ -36,4 +36,4 @@ This is the godworld.org business-agent integration boundary. It is not a new pr
 
 ## Implementation boundary
 
-The pure domain functions in src/domain.mjs validate normalized commands and calculate integer-cent allocations. They do not call Stripe, persist records, verify webhook signatures, move money, access credentials, or deploy code. Those integrations require separately reviewed production adapters and independent verification.
+The pure domain functions in src/domain.mjs validate normalized commands and calculate integer-cent allocations with safe integer arithmetic. They do not call Stripe, persist records, verify webhook signatures, move money, access credentials, or deploy code. Those integrations require separately reviewed production adapters and independent verification.
