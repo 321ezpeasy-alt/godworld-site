@@ -13,7 +13,7 @@ export function validatePromptToRevenueCommand(command) {
   }
 
   for (const key of ["intent_id", "offer_id", "customer_reference"]) {
-    if (typeof command[key] !== "string" || command[key].trim() === "") {
+    if (typeof command[key] !== "string" || command[key].trim() === "" || command[key].length > 128) {
       throw new TypeError(key + " is required");
     }
   }
@@ -28,7 +28,7 @@ export function validatePromptToRevenueCommand(command) {
   }
 
   if (command.allocation_profile !== undefined &&
-      (typeof command.allocation_profile !== "string" || command.allocation_profile.trim() === "")) {
+      (typeof command.allocation_profile !== "string" || command.allocation_profile.trim() === "" || command.allocation_profile.length > 128)) {
     throw new TypeError("allocation_profile must be a non-empty configured profile reference");
   }
 
@@ -78,14 +78,21 @@ export function calculateAllocations(amountCents, allocations) {
     if (seen.has(item.bucket)) throw new TypeError("Allocation bucket names must be unique");
     seen.add(item.bucket);
     totalWeight += item.weight_bps;
-    const numerator = amountCents * item.weight_bps;
-    return { bucket: item.bucket, cents: Math.floor(numerator / 10000), remainder: numerator % 10000, index };
+    const numerator = BigInt(amountCents) * BigInt(item.weight_bps);
+    return {
+      bucket: item.bucket,
+      cents: Number(numerator / 10000n),
+      remainder: numerator % 10000n,
+      index
+    };
   });
 
   if (totalWeight !== 10000) throw new TypeError("Allocation weights must total exactly 10000 basis points");
 
   const remaining = amountCents - rows.reduce((sum, row) => sum + row.cents, 0);
-  const ranked = [...rows].sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+  const ranked = [...rows].sort((a, b) =>
+    a.remainder === b.remainder ? a.index - b.index : (a.remainder > b.remainder ? -1 : 1)
+  );
   for (let i = 0; i < remaining; i += 1) ranked[i].cents += 1;
 
   return Object.freeze(rows.map(({ bucket, cents }) => Object.freeze({ bucket, cents })));
