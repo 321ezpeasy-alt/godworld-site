@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://godworld.org/project-containers/schemas/stasis-item.schema.json",
+  "title": "Stasis Requirement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stasis_id", "project_id", "requirement", "reason", "evidence_needed", "owner", "status", "blocks"],
+  "properties": {
+    "stasis_id": {"type": "string", "minLength": 1},
+    "project_id": {"type": "string", "minLength": 1},
+    "requirement": {"type": "string", "minLength": 1},
+    "reason": {"type": "string", "minLength": 1},
+    "evidence_needed": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "owner": {"type": "string", "minLength": 1},
+    "status": {"enum": ["STASIS", "RELEASED"]},
+    "blocks": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "release": {"type": ["object", "null"], "properties": {"decision": {"type": "string"}, "approver": {"type": "string"}, "timestamp": {"type": "string", "format": "date-time"}, "verification": {"type": "array", "items": {"type": "string"}}}, "required": ["decision", "approver", "timestamp", "verification"], "additionalProperties": false}
+  }
+}
