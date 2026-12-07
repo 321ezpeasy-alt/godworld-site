@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "Intelligent-DJ-Station",
+  "display_name": "Intelligent DJ Station",
+  "isolation": {
+    "filesystem_root": "project-containers/Intelligent-DJ-Station",
+    "secrets_scope": "intelligent-dj-station/*",
+    "storage_namespace": "intelligent-dj-station",
+    "cross_project_access": "deny-by-default"
+  },
+  "source_of_truth": "Project-owned source and device/media data remain separately controlled.",
+  "adapter_contract": "../shared/schemas/adapter-envelope.schema.json",
+  "mock_adapter": "mocks/adapter.fixture.json",
+  "production_adapter_enabled": false
+}
