@@ -52,6 +52,7 @@ function paidEvent(overrides = {}) {
       id: "cs_test_001",
       object: "checkout.session",
       payment_status: "paid",
+      payment_link: "plink_test_activation",
       currency: "usd",
       amount_total: 10000,
       metadata: { business_id: "business-001", activation_plan: "interactive-avatar" }
@@ -64,6 +65,7 @@ const env = () => ({
   STRIPE_MODE: "test",
   STRIPE_WEBHOOK_SECRET: secret,
   GODWORLD_ACTIVATION_PRICE_CENTS: "10000",
+  GODWORLD_ACTIVATION_PAYMENT_LINK_ID: "plink_test_activation",
   DB: fakeDb()
 });
 
@@ -121,5 +123,14 @@ test("refuses to run outside explicit test mode", async () => {
   await assert.rejects(
     async () => acceptPaidActivation(await signedRequest(paidEvent()), configuration, now),
     /locked to Stripe test mode/
+  );
+});
+
+test("rejects a Checkout Session from a different Payment Link", async () => {
+  const event = paidEvent();
+  event.data.object.payment_link = "plink_unrelated";
+  await assert.rejects(
+    async () => acceptPaidActivation(await signedRequest(event), env(), now),
+    /configured activation Payment Link/
   );
 });
