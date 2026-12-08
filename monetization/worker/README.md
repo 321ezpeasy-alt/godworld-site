@@ -13,7 +13,7 @@ This is a fresh Cloudflare Worker implementation for paid storefront activation.
 
 ## Cloudflare bindings
 
-Configure a Cloudflare D1 database binding named `DB` and apply `migrations/0001_paid_activation.sql`. Configure Worker variables `STRIPE_MODE=test` and `GODWORLD_ACTIVATION_PRICE_CENTS`; add `STRIPE_WEBHOOK_SECRET` as a secret. Do not use a live signing secret with this test worker.
+Configure a Cloudflare D1 database binding named `DB` and apply `migrations/0001_paid_activation.sql`. Configure Worker variables `STRIPE_MODE=test`, `GODWORLD_ACTIVATION_PRICE_CENTS`, and `GODWORLD_ACTIVATION_PAYMENT_LINK_ID` using the test-mode Payment Link created from the approved activation product/price; add `STRIPE_WEBHOOK_SECRET` as a secret. Do not use a live signing secret with this test worker.
 
 ## End-to-end test boundary
 
