@@ -9,7 +9,7 @@ This is a fresh Cloudflare Worker implementation for paid storefront activation.
 - No checkout session creation, live payment, refund, or production deployment is performed by this worker.
 - The activation price is supplied through `GODWORLD_ACTIVATION_PRICE_CENTS` and must match the completed Checkout Session exactly. Do not change the established commercial price by changing this configuration.
 - `STRIPE_WEBHOOK_SECRET` is a Cloudflare secret, never a committed value.
-- Each Stripe event and Checkout Session is recorded idempotently in D1.
+- Each Stripe event and Checkout Session is recorded idempotently in D1. Storefronts can query `GET /v1/activations/{business_id}` for a minimal activation status response; it does not expose payment method or customer data.
 
 ## Cloudflare bindings
 
