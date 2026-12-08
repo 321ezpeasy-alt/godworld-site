@@ -101,7 +101,7 @@ test("recognizes duplicate Stripe event delivery", async () => {
 
 test("rejects live-mode payment events", async () => {
   await assert.rejects(
-    () => acceptPaidActivation(await signedRequest(paidEvent({ livemode: true })), env(), now),
+    async () => acceptPaidActivation(await signedRequest(paidEvent({ livemode: true })), env(), now),
     /Live-mode/
   );
 });
@@ -110,7 +110,7 @@ test("rejects amount mismatches", async () => {
   const event = paidEvent();
   event.data.object.amount_total = 100;
   await assert.rejects(
-    () => acceptPaidActivation(await signedRequest(event), env(), now),
+    async () => acceptPaidActivation(await signedRequest(event), env(), now),
     /amount or currency/
   );
 });
@@ -119,7 +119,7 @@ test("refuses to run outside explicit test mode", async () => {
   const configuration = env();
   configuration.STRIPE_MODE = "live";
   await assert.rejects(
-    () => acceptPaidActivation(await signedRequest(paidEvent()), configuration, now),
+    async () => acceptPaidActivation(await signedRequest(paidEvent()), configuration, now),
     /locked to Stripe test mode/
   );
 });
