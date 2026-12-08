@@ -1,0 +1,31 @@
+name: godworld.org monetization tests
+
+on:
+  pull_request:
+    paths:
+      - "monetization/worker/**"
+      - ".github/workflows/monetization-tests.yml"
+  push:
+    branches:
+      - "rebuild/**"
+    paths:
+      - "monetization/worker/**"
+      - ".github/workflows/monetization-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax check
+        run: node --check monetization/worker/src/stripe-webhook.mjs && node --check monetization/worker/src/index.mjs
+      - name: Run webhook verification tests
+        run: node --test monetization/worker/tests/*.test.mjs
