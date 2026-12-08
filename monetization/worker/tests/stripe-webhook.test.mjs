@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { verifyStripeSignature } from "../src/stripe-webhook.mjs";
+import { acceptPaidActivation, verifyStripeSignature } from "../src/stripe-webhook.mjs";
 
 globalThis.crypto ??= webcrypto;
 
@@ -13,26 +13,113 @@ async function signature(secret, timestamp, body) {
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-test("accepts a correctly signed Stripe test webhook", async () => {
-  const secret = "whsec_test_local_only";
-  const timestamp = 1_800_000_000;
-  const body = JSON.stringify({ id: "evt_test", livemode: false });
+const secret = "whsec_test_local_only";
+const now = 1_800_000_000;
+
+function fakeDb({ inserted = true } = {}) {
+  return {
+    batch: async () => [{ meta: { changes: inserted ? 1 : 0 } }, { meta: { changes: inserted ? 1 : 0 } }],
+    prepare: () => ({
+      bind() { return this; },
+      first: async () => ({
+        business_id: "business-001",
+        checkout_session_id: "cs_test_001",
+        activation_plan: "interactive-avatar",
+        amount_paid_cents: 10000,
+        currency: "usd",
+        activated_at: now
+      })
+    })
+  };
+}
+
+async function signedRequest(event, timestamp = now) {
+  const body = JSON.stringify(event);
   const digest = await signature(secret, timestamp, body);
-  assert.equal(await verifyStripeSignature(body, `t=${timestamp},v1=${digest}`, secret, timestamp), true);
+  return new Request("https://worker.example/webhooks/stripe", {
+    method: "POST",
+    headers: { "stripe-signature": `t=${timestamp},v1=${digest}` },
+    body
+  });
+}
+
+function paidEvent(overrides = {}) {
+  return {
+    id: "evt_test_001",
+    type: "checkout.session.completed",
+    livemode: false,
+    data: { object: {
+      id: "cs_test_001",
+      object: "checkout.session",
+      payment_status: "paid",
+      currency: "usd",
+      amount_total: 10000,
+      metadata: { business_id: "business-001", activation_plan: "interactive-avatar" }
+    } },
+    ...overrides
+  };
+}
+
+const env = () => ({
+  STRIPE_MODE: "test",
+  STRIPE_WEBHOOK_SECRET: secret,
+  GODWORLD_ACTIVATION_PRICE_CENTS: "10000",
+  DB: fakeDb()
+});
+
+test("accepts a correctly signed Stripe test webhook", async () => {
+  const body = JSON.stringify({ id: "evt_test", livemode: false });
+  const digest = await signature(secret, now, body);
+  assert.equal(await verifyStripeSignature(body, `t=${now},v1=${digest}`, secret, now), true);
 });
 
 test("rejects a tampered webhook body", async () => {
-  const secret = "whsec_test_local_only";
-  const timestamp = 1_800_000_000;
   const body = JSON.stringify({ id: "evt_test" });
-  const digest = await signature(secret, timestamp, body);
-  await assert.rejects(() => verifyStripeSignature(body + " ", `t=${timestamp},v1=${digest}`, secret, timestamp), /signature/);
+  const digest = await signature(secret, now, body);
+  await assert.rejects(() => verifyStripeSignature(body + " ", `t=${now},v1=${digest}`, secret, now), /signature/);
 });
 
 test("rejects stale webhook signatures", async () => {
-  const secret = "whsec_test_local_only";
-  const timestamp = 1_800_000_000;
   const body = "{}";
-  const digest = await signature(secret, timestamp, body);
-  await assert.rejects(() => verifyStripeSignature(body, `t=${timestamp},v1=${digest}`, secret, timestamp + 301), /expired/);
+  const digest = await signature(secret, now, body);
+  await assert.rejects(() => verifyStripeSignature(body, `t=${now},v1=${digest}`, secret, now + 301), /expired/);
+});
+
+test("records a paid test-mode activation at the configured amount", async () => {
+  const response = await acceptPaidActivation(await signedRequest(paidEvent()), env(), now);
+  assert.equal(response.accepted, true);
+  assert.equal(response.duplicate, false);
+  assert.equal(response.activation.amount_paid_cents, 10000);
+});
+
+test("recognizes duplicate Stripe event delivery", async () => {
+  const configuration = env();
+  configuration.DB = fakeDb({ inserted: false });
+  const response = await acceptPaidActivation(await signedRequest(paidEvent()), configuration, now);
+  assert.equal(response.duplicate, true);
+});
+
+test("rejects live-mode payment events", async () => {
+  await assert.rejects(
+    () => acceptPaidActivation(await signedRequest(paidEvent({ livemode: true })), env(), now),
+    /Live-mode/
+  );
+});
+
+test("rejects amount mismatches", async () => {
+  const event = paidEvent();
+  event.data.object.amount_total = 100;
+  await assert.rejects(
+    () => acceptPaidActivation(await signedRequest(event), env(), now),
+    /amount or currency/
+  );
+});
+
+test("refuses to run outside explicit test mode", async () => {
+  const configuration = env();
+  configuration.STRIPE_MODE = "live";
+  await assert.rejects(
+    () => acceptPaidActivation(await signedRequest(paidEvent()), configuration, now),
+    /locked to Stripe test mode/
+  );
 });
