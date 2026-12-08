@@ -54,10 +54,18 @@ export async function acceptPaidActivation(request, env, nowSeconds = Math.floor
     env.STRIPE_WEBHOOK_SECRET, nowSeconds);
   const event = JSON.parse(rawBody);
   if (event.livemode !== false) throw new Error("Live-mode Stripe events are rejected by this test worker");
-  if (event.type !== "checkout.session.completed") return { accepted: true, ignored: true };
+  if (!["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) return { accepted: true, ignored: true };
   const session = event.data?.object;
-  if (!session || session.object !== "checkout.session" || session.payment_status !== "paid") {
-    throw new Error("Checkout session is not paid");
+  if (!session || session.object !== "checkout.session" || typeof session.id !== "string" || !session.id) {
+    throw new Error("Stripe event does not contain a valid Checkout Session");
+  }
+  if (session.payment_status !== "paid") return { accepted: true, ignored: true, pending: true };
+  if (typeof event.id !== "string" || !event.id ||
+      typeof env.GODWORLD_ACTIVATION_PAYMENT_LINK_ID !== "string" || !env.GODWORLD_ACTIVATION_PAYMENT_LINK_ID) {
+    throw new Error("Stripe event ID or configured activation Payment Link ID is missing");
+  }
+  if (session.payment_link !== env.GODWORLD_ACTIVATION_PAYMENT_LINK_ID) {
+    throw new Error("Checkout Session did not originate from the configured activation Payment Link");
   }
   if (session.currency !== "usd" || session.amount_total !== expectedAmount) {
     throw new Error("Paid amount or currency does not match the configured activation price");
