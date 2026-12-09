@@ -134,3 +134,56 @@ test("rejects a Checkout Session from a different Payment Link", async () => {
     /configured activation Payment Link/
   );
 });
+
+
+test("rejects an activation with a non-USD currency", async () => {
+  const event = paidEvent();
+  event.data.object.currency = "eur";
+  await assert.rejects(
+    async () => acceptPaidActivation(await signedRequest(event), env(), now),
+    /amount or currency/
+  );
+});
+
+test("rejects a paid session without required activation metadata", async () => {
+  const event = paidEvent();
+  delete event.data.object.metadata.business_id;
+  await assert.rejects(
+    async () => acceptPaidActivation(await signedRequest(event), env(), now),
+    /activation metadata/
+  );
+});
+
+test("does not activate a session whose payment is still pending", async () => {
+  const event = paidEvent();
+  event.data.object.payment_status = "unpaid";
+  const configuration = env();
+  configuration.DB = {
+    batch: async () => { throw new Error("pending payment must not write"); },
+    prepare: () => { throw new Error("pending payment must not query activation"); }
+  };
+  const response = await acceptPaidActivation(await signedRequest(event), configuration, now);
+  assert.equal(response.accepted, true);
+  assert.equal(response.pending, true);
+});
+
+test("ignores unrelated signed Stripe event types without touching the ledger", async () => {
+  const event = paidEvent({ type: "customer.updated" });
+  const configuration = env();
+  configuration.DB = {
+    batch: async () => { throw new Error("unrelated event must not write"); },
+    prepare: () => { throw new Error("unrelated event must not query activation"); }
+  };
+  const response = await acceptPaidActivation(await signedRequest(event), configuration, now);
+  assert.equal(response.accepted, true);
+  assert.equal(response.ignored, true);
+});
+
+test("rejects a webhook with no explicit livemode=false marker", async () => {
+  const event = paidEvent();
+  delete event.livemode;
+  await assert.rejects(
+    async () => acceptPaidActivation(await signedRequest(event), env(), now),
+    /Live-mode/
+  );
+});
