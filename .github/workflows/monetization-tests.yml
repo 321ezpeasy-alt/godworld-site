@@ -29,3 +29,5 @@ jobs:
         run: node --check monetization/worker/src/stripe-webhook.mjs && node --check monetization/worker/src/index.mjs
       - name: Run webhook verification tests
         run: node --test monetization/worker/tests/*.test.mjs
+      - name: Validate D1 migration and ledger constraints
+        run: python3 -m unittest discover -s monetization/worker/tests -p 'test_*.py'
