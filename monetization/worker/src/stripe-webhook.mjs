@@ -52,7 +52,12 @@ export async function acceptPaidActivation(request, env, nowSeconds = Math.floor
   const rawBody = await request.text();
   await verifyStripeSignature(rawBody, request.headers.get("stripe-signature"),
     env.STRIPE_WEBHOOK_SECRET, nowSeconds);
-  const event = JSON.parse(rawBody);
+  let event;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    throw new Error("Stripe webhook event JSON is invalid");
+  }
   if (event.livemode !== false) throw new Error("Live-mode Stripe events are rejected by this test worker");
   if (!["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) return { accepted: true, ignored: true };
   const session = event.data?.object;
