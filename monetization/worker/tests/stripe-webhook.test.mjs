@@ -135,7 +135,6 @@ test("rejects a Checkout Session from a different Payment Link", async () => {
   );
 });
 
-
 test("rejects an activation with a non-USD currency", async () => {
   const event = paidEvent();
   event.data.object.currency = "eur";
@@ -185,5 +184,26 @@ test("rejects a webhook with no explicit livemode=false marker", async () => {
   await assert.rejects(
     async () => acceptPaidActivation(await signedRequest(event), env(), now),
     /Live-mode/
+  );
+});
+
+test("rejects a missing Stripe signature header", async () => {
+  await assert.rejects(
+    () => verifyStripeSignature("{}", null, secret, now),
+    /signature is not configured/
+  );
+});
+
+test("returns a client error for malformed JSON with a valid Stripe signature", async () => {
+  const body = "{not-json";
+  const digest = await signature(secret, now, body);
+  const request = new Request("https://worker.example/webhooks/stripe", {
+    method: "POST",
+    headers: { "stripe-signature": `t=${now},v1=${digest}` },
+    body
+  });
+  await assert.rejects(
+    () => acceptPaidActivation(request, env(), now),
+    /event JSON is invalid/
   );
 });
