@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Leora — Blue Star General Intelligence",
+  "short_name": "Leora",
+  "description": "Voice-first operational agent governed by Blue Star General Intelligence.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020611",
+  "theme_color": "#020611",
+  "icons": [
+    {"src":"./assets/blue-star-orb.webp","sizes":"384x216","type":"image/webp","purpose":"any"}
+  ]
+}
