@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020611">
+<meta name="description" content="Leora — the operational agent of Blue Star General Intelligence.">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Leora · Blue Star General Intelligence</title>
+<style>
+:root{color-scheme:dark;--ink:#eaf5ff;--muted:#8fa8c5;--blue:#4aaeff;--cyan:#9be7ff;--panel:rgba(7,18,37,.78)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#020611;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#0b2850 0%,#06142b 30%,#020611 72%)}
+main{min-height:100svh;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 22px env(safe-area-inset-bottom);position:relative;isolation:isolate}
+main:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.28;background-image:radial-gradient(#9edbff 1px,transparent 1px);background-size:46px 46px;mask-image:linear-gradient(transparent,black 22%,black 78%,transparent)}
+header{width:min(100%,760px);display:flex;align-items:center;justify-content:space-between;padding:24px 0 10px}
+.brand{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#b5d7f7;font-weight:700}
+.brand span{display:block;margin-top:5px;font-size:9px;letter-spacing:.18em;color:#6e8dad;font-weight:500}
+.status{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8fc9f3;display:flex;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:#63caff;box-shadow:0 0 12px #63caff}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:760px;text-align:center;padding:20px 0 28px}
+.orb-wrap{position:relative;width:min(76vw,390px);aspect-ratio:1;display:grid;place-items:center;margin:0 auto 22px}
+.orb-halo{position:absolute;inset:5%;border-radius:50%;background:radial-gradient(circle,rgba(34,146,255,.2),rgba(16,83,170,.08) 48%,transparent 70%);filter:blur(16px);animation:breathe 4s ease-in-out infinite}
+.orb{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;transition:transform .7s ease,opacity .7s ease;filter:drop-shadow(0 0 26px rgba(35,147,255,.25))}
+.orb img{width:100%;height:100%;object-fit:cover;object-position:center;mix-blend-mode:screen;user-select:none;-webkit-user-drag:none}
+.orb:after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,transparent 40%,rgba(2,6,17,.04) 57%,#020611 76%);pointer-events:none}
+.camera{position:absolute;inset:18%;width:64%;height:64%;border-radius:50%;object-fit:cover;opacity:0;transform:scale(.85);transition:opacity .6s,transform .6s;box-shadow:0 0 0 2px rgba(119,202,255,.45),0 0 42px rgba(31,147,255,.24)}
+body.presence .camera{opacity:1;transform:scale(1)}
+body.presence .orb{opacity:.28;transform:scale(.9)}
+body.listening .orb{transform:scale(1.06);filter:drop-shadow(0 0 38px rgba(53,173,255,.6))}
+body.thinking .orb{animation:think 1.5s ease-in-out infinite}
+h1{font-size:clamp(27px,6vw,46px);line-height:1.08;letter-spacing:-.04em;font-weight:550;margin:0 0 12px}
+.sub{color:var(--muted);font-size:14px;line-height:1.6;max-width:440px;margin:0 auto}
+.controls{display:flex;flex-direction:column;align-items:center;gap:13px;margin-top:28px}
+.primary{border:1px solid rgba(148,216,255,.5);background:linear-gradient(135deg,#1e72b9,#12477f);color:white;border-radius:999px;padding:15px 28px;min-width:190px;font-size:14px;font-weight:650;letter-spacing:.02em;box-shadow:0 0 32px rgba(34,140,230,.2);cursor:pointer}
+.primary:disabled{opacity:.55;cursor:wait}
+.secondary{border:0;background:transparent;color:#8daac7;font-size:12px;text-decoration:underline;text-underline-offset:4px;padding:8px;cursor:pointer}
+#message{min-height:44px;margin-top:18px;color:#c2def8;font-size:13px;line-height:1.5;max-width:500px}
+#transcript{max-width:520px;max-height:20vh;overflow:auto;margin-top:10px;font-size:12px;line-height:1.55;color:#8ea9c7}
+footer{width:min(100%,760px);display:flex;justify-content:space-between;gap:12px;padding:15px 0 20px;border-top:1px solid rgba(135,185,225,.12);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#5d7897}
+footer span:last-child{text-align:right}
+@keyframes breathe{50%{transform:scale(1.12);opacity:.72}}
+@keyframes think{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">Blue Star General Intelligence<span>Language Engineering · Operating Retrieval</span></div><div class="status"><i class="dot"></i><span id="state">Standby</span></div></header>
+<section class="stage" aria-label="Leora voice assistant">
+<div class="orb-wrap"><div class="orb-halo"></div><div class="orb"><img src="./assets/blue-star-orb.webp" alt="Blue Star plasma orb"></div><video class="camera" id="camera" autoplay muted playsinline aria-label="Optional live camera presence"></video></div>
+<h1>Hi, I’m Leora.</h1><p class="sub" id="prompt">How may I help you?</p>
+<div class="controls"><button class="primary" id="start" type="button">Begin conversation</button><button class="secondary" id="cameraToggle" type="button">Enable camera presence</button></div>
+<div id="message" role="status" aria-live="polite">Your camera and microphone are requested only after you begin.</div><div id="transcript" aria-live="polite"></div>
+</section>
+<footer><span>Blue Star governs · Leora operates</span><span id="connection">Voice interface · Local preview</span></footer>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,active=false,busy=false,stream=null,history=[];
+const setState=(name,cls)=>{$("state").textContent=name;document.body.classList.remove("listening","thinking");if(cls)document.body.classList.add(cls)};
+const say=text=>{if(!("speechSynthesis" in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1;u.pitch=1;window.speechSynthesis.speak(u)};
+const show=(text)=>{$("message").textContent=text};
+async function enableCamera(){
+ if(stream)return true;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});$("camera").srcObject=stream;document.body.classList.add("presence");$("cameraToggle").textContent="Camera presence enabled";return true}
+ catch(e){show("Camera access was not granted. Leora can still work with voice only.");return false}
+}
+function listen(){
+ if(!SpeechRecognition){show("Voice recognition is not available in this browser. Open this page in a supported browser such as Chrome.");return}
+ if(!recognition){recognition=new SpeechRecognition();recognition.lang="en-US";recognition.continuous=false;recognition.interimResults=true;
+  recognition.onstart=()=>{active=true;setState("Listening","listening");$("start").textContent="Listening…";$("start").disabled=false;show("I’m listening. Speak naturally.")};
+  recognition.onresult=e=>{let interim="",finalText="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t}$("transcript").textContent=finalText||interim;if(finalText.trim())handleTurn(finalText.trim())};
+  recognition.onerror=e=>{show(e.error==="not-allowed"?"Microphone permission was denied. Enable it in your browser settings.":"Voice input paused: "+e.error);setState("Standby");$("start").textContent="Try again"}; 
+  recognition.onend=()=>{active=false;if(!busy){setState("Standby");$("start").textContent="Speak to Leora"}};
+ }
+ try{recognition.start()}catch(e){show("The microphone is busy. Please try again in a moment.")}
+}
+async function handleTurn(text){
+ busy=true;setState("Thinking","thinking");$("start").disabled=true;show("I’m checking the Blue Star reasoning connection…");
+ history.push({role:"user",parts:[{text:text}]});history=history.slice(-16);
+ try{
+  const response=await fetch("./api/voice/turn",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:history})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"The reasoning service is not connected.");
+  const answer=(data.reply||"").trim();if(!answer)throw new Error("The reasoning service returned an empty response.");
+  history.push({role:"model",parts:[{text:answer}]});$("transcript").textContent="You: "+text+"\nLeora: "+answer;show(answer);setState("Speaking");say(answer);
+ }catch(error){
+  const message=error.message||"The Blue Star reasoning service is not available yet.";
+  show(message+" Your request was not executed.");$("transcript").textContent="You: "+text;say("I heard you. The Blue Star reasoning service is not connected yet, so I have not executed your request.");
+  setState("Standby");
+ }finally{busy=false;$("start").disabled=false;$("start").textContent="Speak to Leora"}
+}
+$("start").addEventListener("click",async()=>{
+ if(!SpeechRecognition){listen();return}
+ if(active){try{recognition.stop()}catch(e){}return}
+ await enableCamera();listen();
+});
+$("cameraToggle").addEventListener("click",enableCamera);
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}))}
+if(!SpeechRecognition){$("start").textContent="Voice input unavailable";show("This browser does not expose speech recognition. Try Chrome on Android.");}
+})();
+</script>
+</body>
+</html>
