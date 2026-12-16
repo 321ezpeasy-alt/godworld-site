@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "Archangel-8",
+  "display_name": "Archangel 8",
+  "isolation": {
+    "filesystem_root": "project-containers/Archangel-8",
+    "secrets_scope": "archangel-8/*",
+    "storage_namespace": "archangel-8",
+    "cross_project_access": "deny-by-default"
+  },
+  "source_of_truth": "Project-owned source and runtime remain separately controlled; do not duplicate private history or device data here.",
+  "adapter_contract": "../shared/schemas/adapter-envelope.schema.json",
+  "mock_adapter": "mocks/adapter.fixture.json",
+  "production_adapter_enabled": false
+}

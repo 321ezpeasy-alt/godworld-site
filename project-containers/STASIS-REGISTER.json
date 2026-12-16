@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "purpose": "Track held requirements without blocking independent work.",
+  "items": [],
+  "rules": {
+    "empty_means": "No project-specific stasis requirements have been registered in this container yet; it does not mean every requirement is approved.",
+    "block_scope": "Only tasks with an explicit dependency edge to a stasis item are blocked.",
+    "release_requires": ["evidence", "decision", "approver", "timestamp", "verification"]
+  }
+}

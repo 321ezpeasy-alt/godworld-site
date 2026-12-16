@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://godworld.org/project-containers/business-agent/prompt-to-revenue-command.schema.json",
+  "title": "SIOS Prompt-to-Revenue Command",
+  "description": "A normalized, deterministic command. It is not a raw natural-language prompt and does not authorize money movement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["function", "version", "intent_id", "project_id", "executor", "action", "offer_id", "customer_reference", "currency", "authorization"],
+  "properties": {
+    "function": { "const": "prompt_to_revenue" },
+    "version": { "const": "1.0.0" },
+    "intent_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "project_id": { "const": "godworld.org" },
+    "executor": { "const": "SIOS" },
+    "action": { "const": "create_checkout" },
+    "offer_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Server-resolved configured offer reference; never a client-supplied Stripe Price ID or amount." },
+    "customer_reference": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "currency": { "const": "usd" },
+    "allocation_profile": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkout_creation", "fund_transfer"],
+      "properties": {
+        "checkout_creation": { "const": true },
+        "fund_transfer": { "const": false, "description": "Checkout authorization never authorizes a payout or transfer." }
+      }
+    }
+  }
+}

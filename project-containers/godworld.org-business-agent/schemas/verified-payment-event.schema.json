@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://godworld.org/project-containers/business-agent/verified-payment-event.schema.json",
+  "title": "Verified Stripe Checkout Payment Event",
+  "description": "Internal event envelope created only after Stripe webhook signature verification. Browser redirects and unverified client payloads do not satisfy this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["signature_verified", "source_event_id", "event_type", "checkout_session_id", "payment_intent_id", "payment_status", "amount_total", "currency"],
+  "properties": {
+    "signature_verified": { "const": true },
+    "source_event_id": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "event_type": { "const": "checkout.session.completed" },
+    "checkout_session_id": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "payment_intent_id": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "payment_status": { "const": "paid" },
+    "amount_total": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "currency": { "const": "usd" }
+  }
+}

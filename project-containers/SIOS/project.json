@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "SIOS",
+  "display_name": "SIOS — Super Intelligent Operating System",
+  "isolation": {
+    "filesystem_root": "project-containers/SIOS",
+    "secrets_scope": "sios/*",
+    "storage_namespace": "sios",
+    "cross_project_access": "deny-by-default"
+  },
+  "source_of_truth": "Independent project repository remains authoritative; this folder is an integration boundary only.",
+  "adapter_contract": "../shared/schemas/adapter-envelope.schema.json",
+  "mock_adapter": "mocks/adapter.fixture.json",
+  "production_adapter_enabled": false
+}
