@@ -87,6 +87,15 @@ test("rejects stale webhook signatures", async () => {
   await assert.rejects(() => verifyStripeSignature(body, `t=${now},v1=${digest}`, secret, now + 301), /expired/);
 });
 
+test("rejects configuration drift away from the established $100 activation price", async () => {
+  const configuration = env();
+  configuration.GODWORLD_ACTIVATION_PRICE_CENTS = "9900";
+  await assert.rejects(
+    async () => acceptPaidActivation(await signedRequest(paidEvent()), configuration, now),
+    /established \\$100 price/
+  );
+});
+
 test("records a paid test-mode activation at the configured amount", async () => {
   const response = await acceptPaidActivation(await signedRequest(paidEvent()), env(), now);
   assert.equal(response.accepted, true);
