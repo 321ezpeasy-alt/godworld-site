@@ -45,8 +45,8 @@ export async function acceptPaidActivation(request, env, nowSeconds = Math.floor
     throw new Error("Paid activation worker is not configured");
   }
   const expectedAmount = Number(env.GODWORLD_ACTIVATION_PRICE_CENTS);
-  if (!Number.isSafeInteger(expectedAmount) || expectedAmount <= 0) {
-    throw new Error("Configured activation amount is invalid");
+  if (!Number.isSafeInteger(expectedAmount) || expectedAmount !== 10000) {
+    throw new Error("Configured activation amount does not match the established $100 price");
   }
 
   const rawBody = await request.text();
